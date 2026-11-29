@@ -138,6 +138,10 @@ class _SignInViewState extends ConsumerState<SignInView> {
               onPressed: () => context.go('/sign-up'),
               child: Text(context.tr('¿No tienes cuenta? Regístrate')),
             ),
+            TextButton(
+              onPressed: () => context.go('/forgot-password'),
+              child: Text(context.tr('¿Olvidaste tu contraseña?')),
+            ),
           ],
         ),
       ),

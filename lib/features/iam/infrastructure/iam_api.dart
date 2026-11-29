@@ -46,6 +46,22 @@ class AuthenticationApi {
     );
     return User.fromJson(response.data as Map<String, dynamic>);
   }
+
+  /// The backend always answers 200 regardless of whether the email is
+  /// registered, to avoid revealing account existence to the caller.
+  Future<void> forgotPassword({required String email}) async {
+    await _dio.post('/authentication/forgot-password', data: {'email': email});
+  }
+
+  Future<void> resetPassword({
+    required String token,
+    required String newPassword,
+  }) async {
+    await _dio.post(
+      '/authentication/reset-password',
+      data: {'token': token, 'newPassword': newPassword},
+    );
+  }
 }
 
 class RoleOption {

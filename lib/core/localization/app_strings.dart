@@ -146,6 +146,27 @@ const englishMessages = <String, String>{
   "Ocultar contraseña": "Hide password",
   "Mostrar contraseña": "Show password",
   "Volver a iniciar sesión": "Back to sign in",
+  "¿Olvidaste tu contraseña?": "Forgot your password?",
+  "Recupera tu contraseña": "Recover your password",
+  "Indica el correo asociado a tu cuenta para recibir un enlace de recuperación.":
+      "Enter the email linked to your account to receive a recovery link.",
+  "Solicitud enviada": "Request sent",
+  "Si el correo coincide con una cuenta, recibirás un enlace para cambiar tu contraseña. Revisa tu bandeja de entrada y spam.":
+      "If the email matches an account, you will receive a link to change "
+      "your password. Check your inbox and spam folder.",
+  "Enviar enlace": "Send link",
+  "Elige una nueva contraseña": "Choose a new password",
+  "Define la nueva contraseña para tu cuenta de NursePulse.":
+      "Set the new password for your NursePulse account.",
+  "Nueva contraseña": "New password",
+  "Guardar nueva contraseña": "Save new password",
+  "Contraseña actualizada": "Password updated",
+  "Tu contraseña fue cambiada con éxito. Ya puedes iniciar sesión con tus nuevas credenciales.":
+      "Your password was changed successfully. You can now sign in with "
+      "your new credentials.",
+  "El enlace de recuperación es inválido.": "This recovery link is invalid.",
+  "El enlace de recuperación es inválido o ya expiró. Solicita uno nuevo.":
+      "This recovery link is invalid or has expired. Request a new one.",
   "Reintentar": "Retry",
   "Ver todo": "View all",
   "Ver detalle": "View details",

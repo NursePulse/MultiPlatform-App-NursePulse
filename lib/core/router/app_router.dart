@@ -7,6 +7,8 @@ import '../../features/clinical_event/presentation/clinical_event_list_view.dart
 import '../../features/dashboard/presentation/dashboard_view.dart';
 import '../../features/iam/application/auth_notifier.dart';
 import '../../features/iam/domain/user.dart';
+import '../../features/iam/presentation/forgot_password_view.dart';
+import '../../features/iam/presentation/reset_password_view.dart';
 import '../../features/iam/presentation/sign_in_view.dart';
 import '../../features/iam/presentation/sign_up_view.dart';
 import '../../features/iam/presentation/user_management_view.dart';
@@ -47,7 +49,11 @@ final appRouterProvider = Provider<GoRouter>((ref) {
         return location == '/' ? null : '/';
       }
 
-      final loggingIn = location == '/sign-in' || location == '/sign-up';
+      final loggingIn =
+          location == '/sign-in' ||
+          location == '/sign-up' ||
+          location == '/forgot-password' ||
+          location == '/reset-password';
 
       if (!auth.isAuthenticated) {
         return loggingIn ? null : '/sign-in';
@@ -75,6 +81,15 @@ final appRouterProvider = Provider<GoRouter>((ref) {
       GoRoute(
         path: '/sign-up',
         builder: (context, state) => const SignUpView(),
+      ),
+      GoRoute(
+        path: '/forgot-password',
+        builder: (context, state) => const ForgotPasswordView(),
+      ),
+      GoRoute(
+        path: '/reset-password',
+        builder: (context, state) =>
+            ResetPasswordView(token: state.uri.queryParameters['token'] ?? ''),
       ),
       ShellRoute(
         builder: (context, state, child) =>

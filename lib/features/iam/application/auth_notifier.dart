@@ -133,6 +133,17 @@ class AuthNotifier extends StateNotifier<AuthState> {
     }
   }
 
+  Future<void> requestPasswordReset(String email) async {
+    await _api.forgotPassword(email: email);
+  }
+
+  Future<void> resetPassword({
+    required String token,
+    required String newPassword,
+  }) async {
+    await _api.resetPassword(token: token, newPassword: newPassword);
+  }
+
   Future<void> signOut() async {
     await _secureStore.clearSession();
     await _secureStore.clearViewMode();

@@ -23,6 +23,18 @@ String describeSignInError(Object error) {
   return describeDioError(error);
 }
 
+/// The backend rejects an invalid or expired reset token with 400 or 404.
+String describeResetPasswordError(Object error) {
+  if (error is DioException) {
+    final status = error.response?.statusCode;
+    if (status == 400 || status == 404) {
+      return 'El enlace de recuperación es inválido o ya expiró. '
+          'Solicita uno nuevo.';
+    }
+  }
+  return describeDioError(error);
+}
+
 /// Extracts a human-readable, Spanish message from a failed request.
 String describeDioError(Object error) {
   if (error is DioException) {
