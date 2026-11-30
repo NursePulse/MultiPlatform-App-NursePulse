@@ -46,4 +46,25 @@ void main() {
       );
     },
   );
+
+  testWidgets('MOB-05: sign-in links to the Terms and Conditions', (
+    WidgetTester tester,
+  ) async {
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [secureStoreProvider.overrideWithValue(EmptySessionStore())],
+        child: const NursePulseApp(),
+      ),
+    );
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(find.byKey(const ValueKey('terms-link')));
+    await tester.tap(find.byKey(const ValueKey('terms-link')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey('terms-dialog')), findsOneWidget);
+    expect(find.text('Terms and Conditions'), findsWidgets);
+    expect(
+      find.text('By using NursePulse you accept these Terms and Conditions.'),
+      findsOneWidget,
+    );
+  });
 }
