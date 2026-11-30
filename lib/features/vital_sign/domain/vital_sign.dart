@@ -61,17 +61,10 @@ class VitalSign {
     final oxygenSaturation = json['oxygenSaturation'] as num;
     final temperature = json['temperature'] as num;
 
-    final backendRisk = RiskLevelX.fromWire(json['riskLevel'] as String);
-    final riskLevel = backendRisk != RiskLevel.unassessed
-        ? backendRisk
-        : _calculateRiskLevel(
-            heartRate: heartRate,
-            respiratoryRate: respiratoryRate,
-            systolic: systolic,
-            diastolic: diastolic,
-            oxygenSaturation: oxygenSaturation,
-            temperature: temperature,
-          );
+    // MOB-04: the clinical risk is calculated by the backend; the app only shows it.
+    final riskLevel = RiskLevelX.fromWire(
+      (json['riskLevel'] as String?) ?? 'UNASSESSED',
+    );
 
     return VitalSign(
       id: json['id'].toString(),
@@ -86,53 +79,6 @@ class VitalSign {
       riskLevel: riskLevel,
       recordedAt: DateTime.parse(json['recordedAt'] as String),
     );
-  }
-
-  /// The backend's riskLevel currently always comes back UNASSESSED, so this
-  /// fallback (mirrors calculateRiskLevel() in vital-sign-assembler.ts) is
-  /// what actually determines the risk badge shown to the nurse in practice.
-  static RiskLevel _calculateRiskLevel({
-    required num heartRate,
-    required num respiratoryRate,
-    required num systolic,
-    required num diastolic,
-    required num oxygenSaturation,
-    required num temperature,
-  }) {
-    final isCritical =
-        oxygenSaturation < 90 ||
-        heartRate >= 130 ||
-        heartRate < 40 ||
-        respiratoryRate >= 30 ||
-        respiratoryRate < 8 ||
-        systolic >= 180 ||
-        systolic < 80 ||
-        diastolic >= 120 ||
-        temperature >= 39.5 ||
-        temperature < 35;
-    if (isCritical) return RiskLevel.critical;
-
-    final isHigh =
-        oxygenSaturation < 94 ||
-        heartRate >= 110 ||
-        heartRate < 50 ||
-        respiratoryRate >= 24 ||
-        systolic >= 160 ||
-        systolic < 90 ||
-        diastolic >= 100 ||
-        temperature >= 38;
-    if (isHigh) return RiskLevel.high;
-
-    final isMedium =
-        heartRate >= 100 ||
-        respiratoryRate >= 20 ||
-        systolic >= 140 ||
-        diastolic >= 90 ||
-        oxygenSaturation < 96 ||
-        temperature >= 37.5;
-    if (isMedium) return RiskLevel.medium;
-
-    return RiskLevel.low;
   }
 
   String get bloodPressureFormatted => 'TA $systolic/$diastolic';

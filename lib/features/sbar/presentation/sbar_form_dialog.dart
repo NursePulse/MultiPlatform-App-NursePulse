@@ -1,3 +1,4 @@
+import '../../../core/analytics/analytics.dart';
 import '../../../core/localization/app_strings.dart';
 
 import 'package:flutter/material.dart';
@@ -29,6 +30,7 @@ class _SbarFormDialogState extends ConsumerState<SbarFormDialog> {
       _recommendation = TextEditingController();
   String? _patientId, _receiverId, _error;
   bool _busy = false;
+  final _openedAt = DateTime.now();
 
   @override
   void dispose() {
@@ -75,6 +77,21 @@ class _SbarFormDialogState extends ConsumerState<SbarFormDialog> {
               recommendation: _recommendation.text,
             ),
           );
+      final elapsed = DateTime.now().difference(_openedAt).inMilliseconds;
+      final analytics = ref.read(analyticsProvider);
+      analytics.track(MobileEvents.sbarSubmitted, {
+        'fields_completed': [
+          _situation,
+          _background,
+          _assessment,
+          _recommendation,
+        ].where((c) => c.text.trim().isNotEmpty).length,
+        'duration_ms': elapsed,
+      });
+      analytics.track(MobileEvents.taskCompleted, {
+        'task_id': ExperimentTasks.sbarHandover,
+        'duration_ms': elapsed,
+      });
       if (mounted) {
         final warning = ref.read(sbarNotifierProvider).warning;
         ScaffoldMessenger.of(context).showSnackBar(

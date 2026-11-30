@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 
+import 'app_strings.dart';
+
 class LocaleStore {
   static const _key = 'nurse_pulse_language';
   final _storage = const FlutterSecureStorage();
@@ -12,7 +14,8 @@ class LocaleStore {
 final localeStoreProvider = Provider<LocaleStore>((ref) => LocaleStore());
 
 class LocaleNotifier extends StateNotifier<Locale> {
-  LocaleNotifier(this._store) : super(const Locale('es')) {
+  /// English by default (MOB-02); a stored ES/EN choice is restored afterwards.
+  LocaleNotifier(this._store) : super(const Locale(kDefaultLanguageCode)) {
     _restore();
   }
   final LocaleStore _store;

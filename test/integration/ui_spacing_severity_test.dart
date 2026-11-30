@@ -245,7 +245,8 @@ void main() {
       final title = find.byKey(const ValueKey('report-title'));
       await tester.ensureVisible(title);
       await tester.pumpAndSettle();
-      expect(find.text('El título es obligatorio.'), findsOneWidget);
+      // The full app starts in English by default (MOB-02).
+      expect(find.text('Title is required.'), findsOneWidget);
       expect(calls.every((call) => call.startsWith('GET ')), isTrue);
       expect(tester.takeException(), isNull);
     });

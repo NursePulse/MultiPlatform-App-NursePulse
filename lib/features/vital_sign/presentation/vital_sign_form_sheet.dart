@@ -1,3 +1,4 @@
+import '../../../core/analytics/analytics.dart';
 import '../../../core/localization/app_strings.dart';
 
 import 'package:flutter/material.dart';
@@ -34,6 +35,18 @@ class _VitalSignFormSheetState extends ConsumerState<VitalSignFormSheet> {
 
   String? _patientId, _error;
   bool _busy = false;
+  final _openedAt = DateTime.now();
+  int _validationErrors = 0;
+
+  @override
+  void initState() {
+    super.initState();
+    Future.microtask(
+      () => mounted
+          ? ref.read(analyticsProvider).track(MobileEvents.vitalSignsFormOpened)
+          : null,
+    );
+  }
 
   @override
   void dispose() {
@@ -51,7 +64,11 @@ class _VitalSignFormSheetState extends ConsumerState<VitalSignFormSheet> {
   }
 
   Future<void> _submit() async {
-    if (_busy || !_form.currentState!.validate()) return;
+    if (_busy) return;
+    if (!_form.currentState!.validate()) {
+      _validationErrors++;
+      return;
+    }
 
     setState(() {
       _busy = true;
@@ -76,6 +93,16 @@ class _VitalSignFormSheetState extends ConsumerState<VitalSignFormSheet> {
       );
 
       await ref.read(vitalSignNotifierProvider.notifier).record(command);
+      final elapsed = DateTime.now().difference(_openedAt).inMilliseconds;
+      final analytics = ref.read(analyticsProvider);
+      analytics.track(MobileEvents.vitalSignsSubmitted, {
+        'validation_errors': _validationErrors,
+        'duration_ms': elapsed,
+      });
+      analytics.track(MobileEvents.taskCompleted, {
+        'task_id': ExperimentTasks.vitalSignsRegistration,
+        'duration_ms': elapsed,
+      });
 
       if (mounted) {
         final warning = ref.read(vitalSignNotifierProvider).warning;

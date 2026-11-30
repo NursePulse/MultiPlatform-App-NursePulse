@@ -1,3 +1,4 @@
+import '../../../core/analytics/analytics.dart';
 import '../../../shared/widgets/page_action.dart';
 import '../../../core/localization/app_strings.dart';
 
@@ -35,6 +36,7 @@ class AlertListView extends ConsumerStatefulWidget {
 
 class _AlertListViewState extends ConsumerState<AlertListView> {
   AlertFilter _filter = AlertFilter.all;
+  final _openedAt = DateTime.now();
   @override
   void initState() {
     super.initState();
@@ -286,13 +288,23 @@ class _AlertListViewState extends ConsumerState<AlertListView> {
                                 FilledButton(
                                   onPressed: state.saving
                                       ? null
-                                      : () => _handle(
-                                          () => ref
+                                      : () => _handle(() async {
+                                          await ref
                                               .read(
                                                 alertNotifierProvider.notifier,
                                               )
-                                              .attend(alert.id),
-                                        ),
+                                              .attend(alert.id);
+                                          ref.read(analyticsProvider).track(
+                                            MobileEvents.alertAttended,
+                                            {
+                                              'severity':
+                                                  alert.severity.wireValue,
+                                              'duration_ms': DateTime.now()
+                                                  .difference(_openedAt)
+                                                  .inMilliseconds,
+                                            },
+                                          );
+                                        }),
                                   child: Text(
                                     context.tr(
                                       pending ? 'Procesando…' : 'Atender',

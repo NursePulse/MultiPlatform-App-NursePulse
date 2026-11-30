@@ -45,23 +45,21 @@ class SignedOutStore extends SessionStore {
 }
 
 void main() {
-  test(
-    'ES/EN persists across notifier recreation; invalid value defaults to ES',
-    () async {
-      final store = MemoryLocaleStore()..saved = 'unsupported';
-      final first = LocaleNotifier(store);
-      await Future<void>.delayed(Duration.zero);
-      expect(first.state.languageCode, 'es');
-      expect(await first.select('en'), isTrue);
-      first.dispose();
-      final restored = LocaleNotifier(store);
-      addTearDown(restored.dispose);
-      await Future<void>.delayed(Duration.zero);
-      expect(restored.state.languageCode, 'en');
-      expect(await restored.select('unknown'), isFalse);
-      expect(restored.state.languageCode, 'en');
-    },
-  );
+  test('ES/EN persists across notifier recreation; invalid value defaults to EN (MOB-02)', () async {
+    final store = MemoryLocaleStore()..saved = 'unsupported';
+    final first = LocaleNotifier(store);
+    await Future<void>.delayed(Duration.zero);
+    expect(first.state.languageCode, 'en');
+    expect(await first.select('es'), isTrue);
+    expect(await first.select('en'), isTrue);
+    first.dispose();
+    final restored = LocaleNotifier(store);
+    addTearDown(restored.dispose);
+    await Future<void>.delayed(Duration.zero);
+    expect(restored.state.languageCode, 'en');
+    expect(await restored.select('unknown'), isFalse);
+    expect(restored.state.languageCode, 'en');
+  });
   test(
     'late preference restoration does not override an explicit choice',
     () async {
@@ -73,6 +71,20 @@ void main() {
       await Future<void>.delayed(Duration.zero);
       expect(notifier.state.languageCode, 'en');
       expect(store.saved, 'en');
+    },
+  );
+  test(
+    'MOB-02: English is the default and a stored Spanish choice is restored',
+    () async {
+      final fresh = LocaleNotifier(MemoryLocaleStore());
+      addTearDown(fresh.dispose);
+      await Future<void>.delayed(Duration.zero);
+      expect(fresh.state.languageCode, 'en');
+
+      final restored = LocaleNotifier(MemoryLocaleStore()..saved = 'es');
+      addTearDown(restored.dispose);
+      await Future<void>.delayed(Duration.zero);
+      expect(restored.state.languageCode, 'es');
     },
   );
   test('rapid language choices persist the last selection', () async {
@@ -96,9 +108,9 @@ void main() {
       final notifier = LocaleNotifier(store);
       addTearDown(notifier.dispose);
       await Future<void>.delayed(Duration.zero);
-      expect(notifier.state.languageCode, 'es');
-      expect(await notifier.select('en'), isFalse);
       expect(notifier.state.languageCode, 'en');
+      expect(await notifier.select('es'), isFalse);
+      expect(notifier.state.languageCode, 'es');
     },
   );
   test('template translation preserves interpolated names and IDs', () {
