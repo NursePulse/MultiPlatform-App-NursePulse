@@ -231,6 +231,14 @@ class _VitalSignListViewState extends ConsumerState<VitalSignListView> {
                         ),
                         SizedBox(height: 12),
                         VitalMetrics(s),
+                        if (s.observations != null &&
+                            s.observations!.isNotEmpty) ...[
+                          SizedBox(height: 12),
+                          Text(
+                            context.tr('Observaciones: ${s.observations}'),
+                            style: Theme.of(context).textTheme.bodySmall,
+                          ),
+                        ],
                       ],
                     ),
                   ),

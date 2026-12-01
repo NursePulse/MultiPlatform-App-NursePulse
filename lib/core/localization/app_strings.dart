@@ -1,12 +1,21 @@
 import 'package:flutter/material.dart';
 
+/// Default language required by the course statement (en_US). MOB-02.
+/// The app always provides [AppLanguage] from `MaterialApp.builder` with the
+/// locale chosen by `LocaleNotifier`, whose default is this value.
+const kDefaultLanguageCode = 'en';
+
+/// Language of widgets rendered outside the app shell without an [AppLanguage]
+/// ancestor (only isolated widget tests: the source strings are Spanish).
+const kIsolatedWidgetLanguageCode = 'es';
+
 /// Only application labels/messages are translated. Callers must leave clinical
 /// notes, personal names, identifiers and API wire values untouched.
 extension AppStrings on BuildContext {
   String tr(String text) => translateAppText(
     text,
     dependOnInheritedWidgetOfExactType<AppLanguage>()?.locale.languageCode ??
-        'es',
+        kIsolatedWidgetLanguageCode,
   );
   String? validation(String? message) {
     if (message == null) return null;
@@ -15,7 +24,7 @@ extension AppStrings on BuildContext {
         dependOnInheritedWidgetOfExactType<AppLanguage>()
             ?.locale
             .languageCode ??
-        'es';
+        kIsolatedWidgetLanguageCode;
     if (language == 'en') {
       for (final field in [
         'Nombre',
@@ -53,7 +62,7 @@ extension AppStrings on BuildContext {
       : tr(label);
 }
 
-/// Shared by routed pages, dialogs and sheets. Isolated widgets default to ES.
+/// Shared by routed pages, dialogs and sheets (provided by MaterialApp.builder).
 class AppLanguage extends InheritedWidget {
   const AppLanguage({super.key, required this.locale, required super.child});
   final Locale locale;
@@ -529,6 +538,21 @@ const englishMessages = <String, String>{
       "A record with those details already exists.",
   "Inicia sesión de nuevo.": "Sign in again.",
   "Error inesperado.": "Unexpected error.",
+  // MOB-05: Terms and Conditions.
+  'Términos y Condiciones': 'Terms and Conditions',
+  'Al usar NursePulse aceptas estos Términos y Condiciones.':
+      'By using NursePulse you accept these Terms and Conditions.',
+  'NursePulse apoya la gestión de información clínica y la coordinación de turnos; no reemplaza el criterio clínico ni brinda diagnósticos.': 'NursePulse supports clinical information management and shift coordination; it does not replace clinical judgement or provide diagnoses.',
+  'Debes mantener la confidencialidad de tus credenciales e ingresar información exacta.': 'You must keep your credentials confidential and enter accurate information.',
+  'Los datos de pacientes deben tratarse conforme a la Ley N.° 29733 de Protección de Datos Personales.': 'Patient data must be handled according to Peruvian Personal Data Protection Law No. 29733.',
+  'Consultas: contacto@nursepulse.pe.': 'Questions: contacto@nursepulse.pe.',
+  // MOB-02: labels that were still shown in Spanish with the English locale.
+  'Registrar': 'Record',
+  '1–255 caracteres': '1–255 characters',
+  '4–120 caracteres': '4–120 characters',
+  '10–1000 caracteres': '10–1000 characters',
+  '8–1000 caracteres': '8–1000 characters',
+  'CVV': 'CVV',
 };
 
 const _additionalMessages = <String, String>{

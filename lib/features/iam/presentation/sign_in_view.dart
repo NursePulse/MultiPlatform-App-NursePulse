@@ -1,3 +1,4 @@
+import '../../../shared/widgets/terms_dialog.dart';
 import '../../../core/localization/app_strings.dart';
 
 import 'package:flutter/material.dart';
@@ -137,6 +138,11 @@ class _SignInViewState extends ConsumerState<SignInView> {
             TextButton(
               onPressed: () => context.go('/sign-up'),
               child: Text(context.tr('¿No tienes cuenta? Regístrate')),
+            ),
+            TextButton(
+              key: const ValueKey('terms-link'),
+              onPressed: () => showTermsDialog(context),
+              child: Text(context.tr('Términos y Condiciones')),
             ),
           ],
         ),

@@ -1,3 +1,4 @@
+import 'package:dio/dio.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../patient/application/patient_detail.dart';
@@ -67,6 +68,24 @@ class VitalSignNotifier extends StateNotifier<VitalSignState> {
 
   int _loadId = 0, _revision = 0;
 
+  /// EC-04: after a timeout/connection error the request may have actually
+  /// reached the server, so an immediate identical resubmission risks a
+  /// duplicate record. Blocks it for a short cooldown instead of retrying
+  /// silently; the clinician must check the history and try again.
+  String? _ambiguousCommandKey;
+  DateTime? _ambiguousAt;
+  static const _ambiguousCooldown = Duration(seconds: 15);
+
+  static bool _isAmbiguousOutcome(Object error) =>
+      error is DioException &&
+      (error.type == DioExceptionType.receiveTimeout ||
+          error.type == DioExceptionType.connectionError);
+
+  static String _commandKey(RecordVitalSignCommand c) =>
+      '${c.patientId}|${c.nurseId}|${c.heartRate}|${c.respiratoryRate}|'
+      '${c.systolicPressure}|${c.diastolicPressure}|${c.oxygenSaturation}|'
+      '${c.temperature}|${c.observations ?? ''}';
+
   static List<VitalSign> _sorted(Iterable<VitalSign> signs) =>
       signs.toList()..sort((a, b) => b.recordedAt.compareTo(a.recordedAt));
 
@@ -126,6 +145,17 @@ class VitalSignNotifier extends StateNotifier<VitalSignState> {
     }
 
     final validated = VitalSignRules.validate(command, nurseId: actor.id);
+    final key = _commandKey(validated);
+
+    final ambiguousAt = _ambiguousAt;
+    if (_ambiguousCommandKey == key &&
+        ambiguousAt != null &&
+        DateTime.now().difference(ambiguousAt) < _ambiguousCooldown) {
+      throw const FormatException(
+        'No se pudo confirmar si el registro anterior se guardó. '
+        'Revisa el historial antes de reintentar.',
+      );
+    }
 
     _revision++;
     state = state.copyWith(saving: true, clearWarning: true);
@@ -154,7 +184,20 @@ class VitalSignNotifier extends StateNotifier<VitalSignState> {
         );
       }
 
-      final sign = await _api.record(validated);
+      VitalSign sign;
+      try {
+        sign = await _api.record(validated);
+      } catch (e) {
+        if (_isAmbiguousOutcome(e)) {
+          _ambiguousCommandKey = key;
+          _ambiguousAt = DateTime.now();
+        }
+        rethrow;
+      }
+      if (_ambiguousCommandKey == key) {
+        _ambiguousCommandKey = null;
+        _ambiguousAt = null;
+      }
 
       if (mounted) {
         state = state.copyWith(

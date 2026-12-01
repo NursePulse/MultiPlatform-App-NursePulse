@@ -4,6 +4,7 @@ import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:nurse_pulse_app/core/analytics/analytics.dart';
 import 'package:nurse_pulse_app/features/iam/domain/user.dart';
 import 'package:nurse_pulse_app/features/patient/application/patient_notifier.dart';
 import 'package:nurse_pulse_app/features/patient/domain/patient.dart';
@@ -103,12 +104,14 @@ Future<void> host(
   FakeVitalApi api, {
   User actor = nurse,
   bool list = false,
+  AnalyticsSink? sink,
 }) async {
   final patientApi = FakePatientApi()
     ..patients = [patientFrom(patientCommand())];
 
   final container = ProviderContainer(
     overrides: [
+      if (sink != null) analyticsSinkProvider.overrideWithValue(sink),
       patientApiProvider.overrideWithValue(patientApi),
       patientPermissionsProvider.overrideWithValue(
         PatientPermissions(actor.roles),
@@ -656,6 +659,34 @@ void main() {
       expect(tester.takeException(), isNull);
     });
 
+    // MOB-03: form opened, submitted (with failed validation attempts) and
+    // the scripted task are tracked with the authenticated role.
+    testWidgets('tracking: form opened, submitted and task completed', (
+      tester,
+    ) async {
+      final api = FakeVitalApi();
+      final sink = _MemorySink();
+      await host(tester, api, sink: sink);
+
+      await tapVisible(tester, find.byKey(const ValueKey('vital-save')));
+      await tester.pumpAndSettle();
+      await fill(tester);
+      await tapVisible(tester, find.byKey(const ValueKey('vital-save')));
+      await tester.pumpAndSettle();
+
+      final events = sink.records.map((r) => r.event).toList();
+      expect(events, [
+        'vital_signs_form_opened',
+        'vital_signs_submitted',
+        'task_completed',
+      ]);
+      final submitted = sink.records[1];
+      expect(submitted.channel, 'mobile');
+      expect(submitted.properties['validation_errors'], 1);
+      expect(submitted.properties['duration_ms'], isA<int>());
+      expect(sink.records[2].properties['task_id'], 'vital_signs_registration');
+    });
+
     testWidgets('error conserva formulario y valores', (tester) async {
       final api = FakeVitalApi()
         ..failure = const FormatException('Servidor fuera de línea');
@@ -700,4 +731,10 @@ void main() {
       expect(tester.takeException(), isNull);
     });
   });
+}
+
+class _MemorySink implements AnalyticsSink {
+  final records = <AnalyticsRecord>[];
+  @override
+  Future<void> add(AnalyticsRecord record) async => records.add(record);
 }

@@ -1,3 +1,4 @@
+import '../../../core/analytics/analytics.dart';
 import '../../../core/localization/app_strings.dart';
 
 import 'package:flutter/material.dart';
@@ -31,9 +32,22 @@ class _VitalSignFormSheetState extends ConsumerState<VitalSignFormSheet> {
   final _diastolic = TextEditingController();
   final _oxygen = TextEditingController();
   final _temperature = TextEditingController();
+  final _observations = TextEditingController();
 
   String? _patientId, _error;
   bool _busy = false;
+  final _openedAt = DateTime.now();
+  int _validationErrors = 0;
+
+  @override
+  void initState() {
+    super.initState();
+    Future.microtask(
+      () => mounted
+          ? ref.read(analyticsProvider).track(MobileEvents.vitalSignsFormOpened)
+          : null,
+    );
+  }
 
   @override
   void dispose() {
@@ -44,6 +58,7 @@ class _VitalSignFormSheetState extends ConsumerState<VitalSignFormSheet> {
       _diastolic,
       _oxygen,
       _temperature,
+      _observations,
     ]) {
       c.dispose();
     }
@@ -51,7 +66,11 @@ class _VitalSignFormSheetState extends ConsumerState<VitalSignFormSheet> {
   }
 
   Future<void> _submit() async {
-    if (_busy || !_form.currentState!.validate()) return;
+    if (_busy) return;
+    if (!_form.currentState!.validate()) {
+      _validationErrors++;
+      return;
+    }
 
     setState(() {
       _busy = true;
@@ -73,9 +92,20 @@ class _VitalSignFormSheetState extends ConsumerState<VitalSignFormSheet> {
         diastolic: _diastolic.text,
         oxygen: _oxygen.text,
         temperature: _temperature.text,
+        observationsText: _observations.text,
       );
 
       await ref.read(vitalSignNotifierProvider.notifier).record(command);
+      final elapsed = DateTime.now().difference(_openedAt).inMilliseconds;
+      final analytics = ref.read(analyticsProvider);
+      analytics.track(MobileEvents.vitalSignsSubmitted, {
+        'validation_errors': _validationErrors,
+        'duration_ms': elapsed,
+      });
+      analytics.track(MobileEvents.taskCompleted, {
+        'task_id': ExperimentTasks.vitalSignsRegistration,
+        'duration_ms': elapsed,
+      });
 
       if (mounted) {
         final warning = ref.read(vitalSignNotifierProvider).warning;
@@ -233,6 +263,23 @@ class _VitalSignFormSheetState extends ConsumerState<VitalSignFormSheet> {
                   45,
                   integer: false,
                 ),
+                Padding(
+                  padding: EdgeInsets.only(bottom: 12),
+                  child: TextFormField(
+                    key: ValueKey('vital-observations'),
+                    controller: _observations,
+                    enabled: !_busy,
+                    maxLength: VitalSignRules.observationsMaxLength,
+                    maxLines: 3,
+                    decoration: InputDecoration(
+                      labelText: context.tr(
+                        'Observaciones clínicas (opcional)',
+                      ),
+                    ),
+                    autovalidateMode: AutovalidateMode.onUserInteraction,
+                    validator: (v) => VitalSignRules.observations(v),
+                  ),
+                ),
                 if (!canRecord)
                   Text(
                     context.tr(
@@ -256,9 +303,21 @@ class _VitalSignFormSheetState extends ConsumerState<VitalSignFormSheet> {
                           patients.patients.isEmpty
                       ? null
                       : _submit,
-                  child: Text(
-                    context.tr(_busy ? 'Guardando…' : 'Guardar signos vitales'),
-                  ),
+                  child: _busy
+                      ? Row(
+                          mainAxisSize: MainAxisSize.min,
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          children: [
+                            SizedBox(
+                              width: 16,
+                              height: 16,
+                              child: CircularProgressIndicator(strokeWidth: 2),
+                            ),
+                            SizedBox(width: 10),
+                            Text(context.tr('Guardando…')),
+                          ],
+                        )
+                      : Text(context.tr('Guardar signos vitales')),
                 ),
                 TextButton(
                   onPressed: _busy ? null : () => Navigator.of(context).pop(),
