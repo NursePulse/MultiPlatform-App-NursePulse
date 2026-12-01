@@ -47,6 +47,16 @@ class VitalSignRules {
       ? 'La presión sistólica debe ser mayor que la diastólica.'
       : null;
 
+  /// Same limit the backend enforces on CreateVitalSignRecordResource.observations (EC-03).
+  static const observationsMaxLength = 1000;
+
+  static String? observations(String? value) {
+    final text = value?.trim() ?? '';
+    return text.length > observationsMaxLength
+        ? 'Las observaciones no pueden superar los $observationsMaxLength caracteres.'
+        : null;
+  }
+
   static RecordVitalSignCommand fromForm({
     required String patientId,
     required String nurseId,
@@ -56,6 +66,7 @@ class VitalSignRules {
     required String diastolic,
     required String oxygen,
     required String temperature,
+    String? observationsText,
   }) {
     final errors = [
       id(patientId),
@@ -66,6 +77,7 @@ class VitalSignRules {
       number(diastolic, 'TA diastólica', 30, 180),
       number(oxygen, 'SpO₂', 0, 100),
       number(temperature, 'Temperatura', 30, 45, integer: false),
+      observations(observationsText),
     ];
 
     for (final error in errors) {
@@ -82,6 +94,9 @@ class VitalSignRules {
         diastolicPressure: int.parse(diastolic.trim()),
         oxygenSaturation: int.parse(oxygen.trim()),
         temperature: num.parse(temperature.trim().replaceAll(',', '.')),
+        observations: observationsText?.trim().isEmpty ?? true
+            ? null
+            : observationsText!.trim(),
       ),
       nurseId: nurseId,
     );
@@ -129,6 +144,9 @@ class VitalSignRules {
     final error = pressure(c.systolicPressure, c.diastolicPressure);
     if (error != null) throw FormatException(error);
 
+    final observationsError = observations(c.observations);
+    if (observationsError != null) throw FormatException(observationsError);
+
     return RecordVitalSignCommand(
       patientId: int.parse(c.patientId.trim()).toString(),
       nurseId: int.parse(nurseId.trim()).toString(),
@@ -138,6 +156,9 @@ class VitalSignRules {
       diastolicPressure: c.diastolicPressure.toInt(),
       oxygenSaturation: c.oxygenSaturation.toInt(),
       temperature: c.temperature,
+      observations: c.observations?.trim().isEmpty ?? true
+          ? null
+          : c.observations!.trim(),
     );
   }
 

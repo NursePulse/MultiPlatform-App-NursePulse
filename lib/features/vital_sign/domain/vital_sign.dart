@@ -39,6 +39,7 @@ class VitalSign {
     required this.temperature,
     required this.riskLevel,
     required this.recordedAt,
+    this.observations,
   });
 
   final String id;
@@ -52,6 +53,7 @@ class VitalSign {
   final num temperature;
   final RiskLevel riskLevel;
   final DateTime recordedAt;
+  final String? observations;
 
   factory VitalSign.fromJson(Map<String, dynamic> json) {
     final heartRate = json['heartRate'] as num;
@@ -78,6 +80,7 @@ class VitalSign {
       temperature: temperature,
       riskLevel: riskLevel,
       recordedAt: DateTime.parse(json['recordedAt'] as String),
+      observations: json['observations'] as String?,
     );
   }
 
@@ -106,6 +109,7 @@ class RecordVitalSignCommand {
     required this.diastolicPressure,
     required this.oxygenSaturation,
     required this.temperature,
+    this.observations,
   });
 
   final String patientId;
@@ -116,6 +120,7 @@ class RecordVitalSignCommand {
   final num diastolicPressure;
   final num oxygenSaturation;
   final num temperature;
+  final String? observations;
 
   Map<String, dynamic> toJson() => {
     'patientId': int.parse(patientId),
@@ -126,5 +131,7 @@ class RecordVitalSignCommand {
     'diastolicPressure': diastolicPressure,
     'oxygenSaturation': oxygenSaturation,
     'temperature': temperature,
+    if (observations != null && observations!.isNotEmpty)
+      'observations': observations,
   };
 }
